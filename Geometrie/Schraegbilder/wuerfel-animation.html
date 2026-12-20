@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotierender Würfel</title>
+<meta name="claude:search" content="Interaktive Animation eines sich drehenden Würfels auf Karopapier für den Geometrieunterricht der Grundschule. Bei jeder Umdrehung bleibt er kurz genau in der Schrägbild-Ansicht stehen. Man kann anhalten, den Blickwinkel einstellen und Kanten direkt am Bildschirm in Kästchen nachmessen, um zu sehen, warum nach hinten laufende Kanten im Schrägbild kürzer gezeichnet werden. Daneben steht das fertige Schrägbild als Vergleich.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fbfbf7;--paper:#ffffff;--grid:#cfdcef;--ink:#1b1f24;--soft:#5b6470;--blue:#2a62d4;--org:#f04e0f;--hid:#9aa3ad;--face:rgba(42,98,212,.07);--btn:#eef0f3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171b;--paper:#1b2026;--grid:#2b3644;--ink:#eef1f4;--soft:#a3adb8;--blue:#6c9bff;--org:#ff7a45;--hid:#5f6a76;--face:rgba(108,155,255,.08);--btn:#262c34}}
+:root[data-theme=dark]{--bg:#14171b;--paper:#1b2026;--grid:#2b3644;--ink:#eef1f4;--soft:#a3adb8;--blue:#6c9bff;--org:#ff7a45;--hid:#5f6a76;--face:rgba(108,155,255,.08);--btn:#262c34}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Andika,"Comic Neue",system-ui,sans-serif;overflow-x:clip}
+header,main,section{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:18px 0 4px}
+header p{margin:0 0 14px;color:var(--soft);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--grid),0 0 0 1px var(--grid);overflow:hidden;position:relative}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.stage svg{cursor:crosshair}
+.panel{display:grid;gap:14px}
+.box{background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--grid)}
+.box h2{font-size:19px;margin:0 0 8px}
+button{font:inherit;font-size:17px;min-height:44px;padding:6px 14px;border-radius:10px;border:0;background:var(--btn);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.main{background:var(--ink);color:var(--paper);font-weight:700;min-width:130px}
+button[aria-pressed=true]{background:var(--blue);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:block;font-size:15px;color:var(--soft);margin-top:6px}
+input[type=range]{width:100%;height:36px;accent-color:var(--blue)}
+.val{float:right;color:var(--ink);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--grid)}
+th{font-weight:400;color:var(--soft);font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.bar{height:14px;border-radius:7px;background:var(--org);transition:width .1s}
+.bar.real{background:var(--hid)}
+.sbm{position:absolute;left:12px;right:12px;top:10px;font-size:18px;font-weight:700;color:#fff;background:var(--org);padding:6px 12px;border-radius:10px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:15px;color:var(--soft);background:var(--paper);padding:2px 8px;border-radius:8px}
+section{margin-top:22px;margin-bottom:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){section{grid-template-columns:minmax(0,1fr)}}
+section h2{font-size:24px;line-height:1.1;margin:0 0 8px}
+ol{padding-left:22px;margin:0}li{margin-bottom:8px}
+.big{font-size:20px}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Der Würfel dreht sich – miss die Kanten!</h1>
+<p>Alle Kanten des Würfels sind in Wirklichkeit gleich lang: 6 Kästchen. Bei jeder Umdrehung bleibt der Würfel kurz im Schrägbild stehen. Halte ihn an und miss nach. Ziehe dazu mit dem Finger oder der Maus eine Linie über das Bild.</p>
+</header>
+
+<main>
+<div class="stage">
+<svg id="v" viewBox="0 0 18 12" aria-label="Rotierender Würfel auf Karopapier"></svg>
+<div class="hint" id="hint">Ziehen = messen</div>
+<div class="sbm" id="sbm" hidden>Jetzt sieht der Würfel genau aus wie unser Schrägbild: Die Tiefe geht schräg durch 3 Kästchen.</div>
+</div>
+
+<div class="panel">
+<div class="box">
+<div class="row">
+<button class="main" id="play">⏸ Anhalten</button>
+<button id="clr">Messlinien löschen</button>
+</div>
+<label for="ang">Drehung <span class="val" id="angV">0°</span></label>
+<input type="range" id="ang" min="0" max="359" value="300">
+<label for="ele">Blick von oben <span class="val" id="eleV">25°</span></label>
+<input type="range" id="ele" min="0" max="70" value="25">
+<label for="spd">Tempo <span class="val" id="spdV">langsam</span></label>
+<input type="range" id="spd" min="1" max="5" value="2">
+</div>
+
+<div class="box">
+<h2>Ansichten</h2>
+<div class="row" id="presets"></div>
+</div>
+
+<div class="box">
+<h2>Lösung</h2>
+<div class="row"><button id="sol" aria-pressed="false">Bildlängen zeigen</button></div>
+<div id="solBox" hidden>
+<table>
+<tr><th>Kante</th><th>echt</th><th>im Bild</th></tr>
+<tr><td><span class="sw" style="background:var(--blue)"></span>Breite</td><td class="n">6</td><td class="n" id="lB"></td></tr>
+<tr><td><span class="sw" style="background:var(--ink)"></span>Höhe</td><td class="n">6</td><td class="n" id="lH"></td></tr>
+<tr><td><span class="sw" style="background:var(--org)"></span>Tiefe</td><td class="n">6</td><td class="n" id="lT"></td></tr>
+</table>
+<p style="margin:10px 0 4px;font-size:15px;color:var(--soft)">Tiefe: echt und im Bild</p>
+<div class="bar real" style="width:100%"></div>
+<div style="height:6px"></div>
+<div class="bar" id="barT"></div>
+</div>
+</div>
+</div>
+</main>
+
+<section>
+<div class="box">
+<h2>So zeichnen wir es: das Schrägbild</h2>
+<svg id="sb" viewBox="0 0 15 11" aria-label="Schrägbild des Würfels auf Karopapier"></svg>
+<p class="big" style="margin:8px 0 0">Vorne: ein Quadrat mit 6 Kästchen, genau wie echt.<br>Nach hinten: 6 Kästchen werden zu <b style="color:var(--org)">3 Kästchen schräg</b>.</p>
+</div>
+<div class="box">
+<h2>Ideen für die Stunde</h2>
+<ol>
+<li><b>Vermuten:</b> „Sind die orangen Kanten im Bild immer gleich lang?“ Erst raten lassen, dann drehen.</li>
+<li><b>Messen:</b> Bei drei Ansichten anhalten und eine orange Kante mit der Messlinie (oder dem Lineal am Board) messen. Ergebnisse an die Tafel.</li>
+<li><b>Entdecken:</b> Bei „Genau von vorne“ ist die Tiefe 0 Kästchen lang, man sieht nur ein Quadrat. Je mehr die Kante „nach hinten zeigt“, desto kürzer sieht sie aus.</li>
+<li><b>Übertragen:</b> Bei jeder Umdrehung hält der Würfel kurz als Schrägbild an. Dort nachmessen: Die Tiefe geht nur schräg durch 3 Kästchen. Darum zeichnen wir nach hinten kürzer.</li>
+<li><b>Prüfen:</b> „Lösung“ aufdecken und Messwerte vergleichen.</li>
+</ol>
+</div>
+</section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',W=18,H=12,CX=9.5,CY=6.5;
+const A=6,B=6,C=6; // Breite, Höhe, Tiefe
+const v=document.getElementById('v'),sb=document.getElementById('sb');
+const $=i=>document.getElementById(i);
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||v).appendChild(e);return e};
+const grid=(svg,w,h)=>{const g=el('g',{stroke:'var(--grid)','stroke-width':.03},svg);for(let x=0;x<=w;x++)el('line',{x1:x,y1:0,x2:x,y2:h},g);for(let y=0;y<=h;y++)el('line',{x1:0,y1:y,x2:w,y2:y},g)};
+grid(v,W,H);
+const faceG=el('g',{}),edgeG=el('g',{'stroke-linecap':'round'}),measG=el('g',{});
+
+// vertices: index bits x,y,z
+const P=[];for(let i=0;i<8;i++)P.push([(i&1?.5:-.5)*A,(i&2?.5:-.5)*B,(i&4?.5:-.5)*C]);
+const E=[];for(let i=0;i<8;i++)for(const b of[1,2,4])if(!(i&b))E.push([i,i|b,b]);
+const F=[{n:[1,0,0],v:[1,3,7,5]},{n:[-1,0,0],v:[0,2,6,4]},{n:[0,1,0],v:[2,3,7,6]},{n:[0,-1,0],v:[0,1,5,4]},{n:[0,0,1],v:[4,5,7,6]},{n:[0,0,-1],v:[0,1,3,2]}];
+const col={1:'var(--blue)',2:'var(--ink)',4:'var(--org)'};
+const lines=E.map(([a,b,k])=>el('line',{stroke:col[k],'stroke-width':k==4?.16:.1},edgeG));
+const polys=F.map(()=>el('polygon',{fill:'var(--face)'},faceG));
+const labs=[1,2,4].map(k=>{const t=el('text',{'font-size':.55,'font-weight':700,fill:col[k],'text-anchor':'middle','paint-order':'stroke',stroke:'var(--paper)','stroke-width':.18});return t});
+
+let ang=300,ele=25,playing=true,speed=2,showSol=false;
+// Blend: um 0° wird die Ansicht zur Schrägbild-Projektion (Tiefe: halbe Länge, 45°), sonst echte Parallelansicht von schräg oben
+function blend(a){const d=Math.abs(((a+180)%360+360)%360-180);if(d<=8)return 1;if(d>=60)return 0;const t=(60-d)/52;return t*t*(3-2*t)}
+function basis(ph,w){const cp=Math.cos(ph),sp=Math.sin(ph);return{ey:cp+(1-cp)*w,ezx:.5*w,ezy:sp+(.5-sp)*w}}
+function proj(p,th,b){const c=Math.cos(th),s=Math.sin(th);const X=p[0]*c+p[2]*s,Y=p[1],Z=-p[0]*s+p[2]*c;return[CX+X+b.ezx*Z,CY-(Y*b.ey+Z*b.ezy),X,Y,Z]}
+function draw(){
+const th=ang*Math.PI/180,ph=ele*Math.PI/180;
+const w=blend(ang),b=basis(ph,w),vw=[b.ezx*b.ey,b.ezy,-b.ey];
+const Q=P.map(p=>proj(p,th,b));
+const vis=F.map(f=>{const o=proj(f.n,th,b);return o[2]*vw[0]+o[3]*vw[1]+o[4]*vw[2]>1e-6});
+$('sbm').hidden=w<.999;
+F.forEach((f,i)=>{polys[i].setAttribute('points',f.v.map(j=>Q[j][0]+','+Q[j][1]).join(' '));polys[i].style.display=vis[i]?'':'none'});
+const len={1:0,2:0,4:0},best={};
+E.forEach(([a,b,k],i)=>{const l=lines[i];l.setAttribute('x1',Q[a][0]);l.setAttribute('y1',Q[a][1]);l.setAttribute('x2',Q[b][0]);l.setAttribute('y2',Q[b][1]);
+const shown=F.some((f,j)=>vis[j]&&f.v.includes(a)&&f.v.includes(b));
+l.setAttribute('stroke-dasharray',shown?'':'.2 .2');l.setAttribute('opacity',shown?1:.45);
+len[k]=Math.hypot(Q[a][0]-Q[b][0],Q[a][1]-Q[b][1]);
+if(shown){const m=[(Q[a][0]+Q[b][0])/2,(Q[a][1]+Q[b][1])/2];if(!best[k]||(k==2?m[0]<best[k][0]-.01:(m[1]>best[k][1]+.01||(Math.abs(m[1]-best[k][1])<.01&&m[0]<best[k][0]))))best[k]=m}});
+[1,2,4].forEach((k,i)=>{const t=labs[i],m=best[k];if(!m||len[k]<.5){t.style.display='none';return}t.style.display='';t.setAttribute('x',m[0]+(k==2?-.55:k==4?.45:0));t.setAttribute('y',m[1]+(k==1?.7:.2));t.textContent='6'});
+$('angV').textContent=Math.round(ang)%360+'°';$('ang').value=Math.round(ang)%360;
+$('lB').textContent=len[1].toFixed(1).replace('.',',');$('lH').textContent=len[2].toFixed(1).replace('.',',');$('lT').textContent=len[4].toFixed(1).replace('.',',');
+$('barT').style.width=(len[4]/C*100)+'%';
+}
+
+// animation
+let last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hold=0;function tick(t){if(playing&&last){if(hold>t){}else{const n=ang+(t-last)/1000*speed*6;if(ang<360&&n>=360){ang=0;hold=t+3500}else ang=n%360}}last=t;draw();requestAnimationFrame(tick)}
+const setPlay=p=>{playing=p;$('play').textContent=p?'⏸ Anhalten':'▶ Drehen'};
+if(reduce)setPlay(false);
+$('play').onclick=()=>setPlay(!playing);
+$('ang').oninput=e=>{setPlay(false);ang=+e.target.value};
+$('ele').oninput=e=>{ele=+e.target.value;$('eleV').textContent=ele+'°'};
+const spN=['','sehr langsam','langsam','mittel','schnell','sehr schnell'];
+$('spd').oninput=e=>{speed=+e.target.value;$('spdV').textContent=spN[speed]};
+$('sol').onclick=e=>{showSol=!showSol;e.target.setAttribute('aria-pressed',showSol);$('solBox').hidden=!showSol;e.target.textContent=showSol?'Bildlängen verbergen':'Bildlängen zeigen'};
+
+const PR=[['Schrägbild',0,25],['Genau von vorne',180,0],['Von vorne, etwas von oben',180,25],['Schräg',215,25],['Von der Seite',270,15],['Von oben',180,70]];
+$('presets').innerHTML=PR.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PR[b.dataset.i];setPlay(false);ang=p[1];ele=p[2];$('ele').value=ele;$('eleV').textContent=ele+'°'};
+
+// measuring
+let cur=null;
+const pt=e=>{const m=v.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[p.x,p.y]};
+v.addEventListener('pointerdown',e=>{v.setPointerCapture(e.pointerId);const p=pt(e);setPlay(false);$('hint').hidden=true;
+const g=el('g',{},measG);cur={p,g,l:el('line',{x1:p[0],y1:p[1],x2:p[0],y2:p[1],stroke:'#c0158a','stroke-width':.07,'stroke-linecap':'round'},g),
+c1:el('circle',{cx:p[0],cy:p[1],r:.12,fill:'#c0158a'},g),c2:el('circle',{cx:p[0],cy:p[1],r:.12,fill:'#c0158a'},g),
+t:el('text',{'font-size':.6,'font-weight':700,fill:'#c0158a','paint-order':'stroke',stroke:'var(--paper)','stroke-width':.2},g)}});
+v.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e),p=cur.p;cur.l.setAttribute('x2',q[0]);cur.l.setAttribute('y2',q[1]);cur.c2.setAttribute('cx',q[0]);cur.c2.setAttribute('cy',q[1]);
+const d=Math.hypot(q[0]-p[0],q[1]-p[1]);cur.t.setAttribute('x',q[0]+.25);cur.t.setAttribute('y',q[1]-.25);cur.t.textContent=d.toFixed(1).replace('.',',')+' Kästchen'});
+const up=()=>{if(cur&&!cur.t.textContent)cur.g.remove();cur=null};
+v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+$('clr').onclick=()=>{measG.innerHTML=''};
+
+// Schrägbild
+grid(sb,15,11);
+const x0=2,y0=10,d=3,sg=el('g',{'stroke-linecap':'round','stroke-linejoin':'round'},sb);
+const L=(a,b,c,w,dash)=>el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:c,'stroke-width':w,'stroke-dasharray':dash||''},sg);
+const f=[[x0,y0],[x0+A,y0],[x0+A,y0-B],[x0,y0-B]],bk=f.map(p=>[p[0]+d,p[1]-d]);
+L(bk[0],bk[1],'var(--blue)',.08,'.2 .2');L(bk[0],bk[3],'var(--ink)',.08,'.2 .2');L(f[0],bk[0],'var(--org)',.1,'.2 .2');
+L(bk[1],bk[2],'var(--ink)',.1);L(bk[2],bk[3],'var(--blue)',.1);
+L(f[1],bk[1],'var(--org)',.14);L(f[2],bk[2],'var(--org)',.14);L(f[3],bk[3],'var(--org)',.14);
+L(f[0],f[1],'var(--blue)',.1);L(f[3],f[2],'var(--blue)',.1);L(f[0],f[3],'var(--ink)',.1);L(f[1],f[2],'var(--ink)',.1);
+const T=(x,y,s,c)=>{const t=el('text',{x,y,'font-size':.6,'font-weight':700,fill:c,'text-anchor':'middle','paint-order':'stroke',stroke:'var(--paper)','stroke-width':.18},sb);t.textContent=s};
+T(x0+A/2,y0+.8,'6','var(--blue)');T(x0-.5,y0-B/2+.2,'6','var(--ink)');T(x0+A+d/2+1.6,y0-d/2+.4,'3 schräg','var(--org)');
+
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
